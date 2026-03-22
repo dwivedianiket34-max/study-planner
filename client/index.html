@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Smart Study Planner</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: Arial;
+    background: linear-gradient(135deg, #5f2c82, #49a09d);
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* Glass card */
+.container {
+    width: 350px;
+    padding: 25px;
+    border-radius: 15px;
+    backdrop-filter: blur(15px);
+    background: rgba(255,255,255,0.1);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    color: white;
+    animation: fadeIn 0.8s ease;
+}
+
+h2 {
+    text-align: center;
+}
+
+/* Inputs */
+input, select {
+    width: 100%;
+    padding: 10px;
+    margin: 8px 0;
+    border-radius: 8px;
+    border: none;
+    outline: none;
+}
+
+/* Buttons */
+button {
+    width: 100%;
+    padding: 10px;
+    margin-top: 8px;
+    border: none;
+    border-radius: 8px;
+    background: #9b59b6;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+button:hover {
+    transform: scale(1.05);
+    background: #8e44ad;
+}
+
+/* Cards */
+.card {
+    background: rgba(255,255,255,0.15);
+    padding: 10px;
+    margin-top: 10px;
+    border-radius: 10px;
+}
+
+/* Animation */
+@keyframes fadeIn {
+    from {opacity: 0; transform: translateY(20px);}
+    to {opacity: 1; transform: translateY(0);}
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<h2>📚 Study Planner</h2>
+
+<input id="email" placeholder="Email">
+<input id="password" type="password" placeholder="Password">
+
+<button onclick="login()">Login</button>
+<button onclick="signup()">Signup</button>
+
+<hr>
+
+<input id="subject" placeholder="Subject">
+<input id="topic" placeholder="Topic">
+<input id="date" type="date">
+
+<select id="priority">
+<option>High</option>
+<option>Medium</option>
+<option>Low</option>
+</select>
+
+<input id="progress" placeholder="Progress %">
+
+<button onclick="addStudy()">Add Plan</button>
+
+<div id="list"></div>
+
+</div>
+
+<script>
+const API = "http://localhost:3000/api";
+let token = "";
+
+// AUTH
+async function signup() {
+    await fetch(API + "/auth/signup", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            email: email.value,
+            password: password.value
+        })
+    });
+    alert("Signup done");
+}
+
+async function login() {
+    const res = await fetch(API + "/auth/login", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            email: email.value,
+            password: password.value
+        })
+    });
+
+    const data = await res.json();
+    token = data.token;
+    alert("Logged in!");
+    loadData();
+}
+
+// CRUD
+async function addStudy() {
+    await fetch(API + "/study", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": token
+        },
+        body: JSON.stringify({
+            subject: subject.value,
+            topic: topic.value,
+            examDate: date.value,
+            priority: priority.value,
+            progress: progress.value
+        })
+    });
+    loadData();
+}
+
+async function loadData() {
+    const res = await fetch(API + "/study", {
+        headers: { "Authorization": token }
+    });
+    const data = await res.json();
+
+    list.innerHTML = data.map(item => `
+        <div class="card">
+            <b>${item.subject}</b> - ${item.topic}
+            <br>Progress: ${item.progress}%
+            <br>
+            <button onclick="edit('${item._id}')">Edit</button>
+            <button onclick="del('${item._id}')">Delete</button>
+            <button onclick="plan('${item._id}')">Plan</button>
+        </div>
+    `).join('');
+}
+
+async function edit(id) {
+    const p = prompt("New progress:");
+    await fetch(API + "/study/" + id, {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json",
+            "Authorization": token
+        },
+        body: JSON.stringify({ progress: p })
+    });
+    loadData();
+}
+
+async function del(id) {
+    await fetch(API + "/study/" + id, {
+        method: "DELETE",
+        headers: { "Authorization": token }
+    });
+    loadData();
+}
+
+async function plan(id) {
+    const res = await fetch(API + "/study/plan/" + id, {
+        headers: { "Authorization": token }
+    });
+    const data = await res.json();
+    alert(data.plan);
+}
+</script>
+
+</body>
+</html>
