@@ -1,25 +1,38 @@
+// ================= IMPORTS =================
 const express = require("express");
 const mongoose = require("mongoose");
+const cors = require("cors");
+require("dotenv").config();
 
 const app = express();
 
-// ✅ MongoDB Connection
-mongoose.connect(
-  "mongodb://studyuser:study123@ac-bjycjg3-shard-00-00.cm7vvxz.mongodb.net:27017,ac-bjycjg3-shard-00-01.cm7vvxz.mongodb.net:27017,ac-bjycjg3-shard-00-02.cm7vvxz.mongodb.net:27017/?ssl=true&replicaSet=atlas-qouvgv-shard-0&authSource=admin&appName=Cluster0"
-)
-.then(() => {
-  console.log("✅ MongoDB Connected");
-})
-.catch((err) => {
-  console.log("❌ MongoDB Connection Error:");
-  console.error(err);
-});
+// ================= MIDDLEWARE =================
+app.use(cors());
+app.use(express.json());
 
-// Test route
+// ================= MONGODB CONNECTION =================
+mongoose
+  .connect(process.env.MONGO_URI)
+  .then(() => {
+    console.log("✅ MongoDB Connected Successfully");
+  })
+  .catch((err) => {
+    console.log("❌ MongoDB Connection Error:");
+    console.error(err.message);
+  });
+
+// ================= TEST ROUTE =================
 app.get("/", (req, res) => {
-  res.send("Server + MongoDB working 🚀");
+  res.send("🚀 Server + MongoDB working successfully!");
 });
 
-app.listen(5000, () => {
-  console.log("Server running on port 5000");
+// ================= ROUTES =================
+app.use("/api/study", require("./routes/studyRoutes"));
+app.use("/api/auth", require("./routes/authRoutes"));
+
+// ================= SERVER START =================
+const PORT = process.env.PORT || 5000;
+
+app.listen(PORT, () => {
+  console.log(`✅ Server running on port ${PORT}`);
 });
